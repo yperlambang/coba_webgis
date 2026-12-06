@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Peta Kantung Pemukiman Highland — Kab. Mimika</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<style>
+  :root{
+    --c1:#e6194B; --c2:#f58231; --c3:#ffe119;
+    --c4:#3cb44b; --c5:#4363d8; --c6:#911eb4;
+  }
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;}
+  #map{position:absolute;inset:0;}
+  .panel{
+    position:absolute;z-index:1000;background:rgba(255,255,255,.95);
+    border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.25);
+  }
+  #title{top:10px;left:10px;max-width:min(340px,70vw);padding:12px 14px;}
+  #title h1{font-size:15px;margin:0 0 4px;line-height:1.25;}
+  #title p{font-size:11.5px;margin:2px 0;color:#333;line-height:1.35;}
+  #title .muted{color:#777;font-size:10.5px;}
+  #legend{bottom:22px;right:10px;padding:10px 12px;font-size:12px;max-width:62vw;}
+  #legend h2{font-size:12px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.03em;color:#444;}
+  .row{display:flex;align-items:center;gap:8px;margin:3px 0;}
+  .sw{width:16px;height:16px;border-radius:3px;border:1px solid #555;flex:0 0 auto;}
+  .leaflet-popup-content{font-size:13px;line-height:1.4;margin:10px 12px;}
+  .leaflet-popup-content b{font-size:13.5px;}
+  .pp-list{color:#444;font-size:12px;margin-top:4px;}
+  .toggle{position:absolute;top:10px;right:10px;z-index:1001;display:none;}
+  @media(max-width:600px){
+    #title{max-width:78vw;padding:10px 12px;}
+    #title h1{font-size:13.5px;}
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<div id="title" class="panel">
+  <h1>Kantung Pemukiman Masyarakat Highland</h1>
+  <p><b>Kabupaten Mimika, Papua Tengah</b> — community mapping LINTAS-PAPUA</p>
+  <p class="muted">Klik poligon untuk detail. Unit = desa/kelurahan (hasil dissolve data SLS/RT, BPS). Delineasi bersifat indikatif.</p>
+</div>
+
+<div id="legend" class="panel">
+  <h2>Kantung Pemukiman</h2>
+  <div class="row"><span class="sw" style="background:var(--c1)"></span>1. Kwamki Narama (Kwamki Lama)</div>
+  <div class="row"><span class="sw" style="background:var(--c2)"></span>2. Mandiri Jaya</div>
+  <div class="row"><span class="sw" style="background:var(--c3)"></span>3. Utikini Baru (SP 9 &amp; 12)</div>
+  <div class="row"><span class="sw" style="background:var(--c4)"></span>4. Koridor Timika Jaya (SP 2–5)</div>
+  <div class="row"><span class="sw" style="background:var(--c5)"></span>5. Gorong-Gorong / Jalur Jalan Baru</div>
+  <div class="row"><span class="sw" style="background:var(--c6)"></span>6. Trans-Nabire / Mile 32 – Bhintuka</div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+/* ====== Data kantung (GeoJSON, WGS84) ====== */
+const DATA = {"type":"FeatureCollection","features":[{"type":"Feature","properties":{"kantung":"4. Koridor Timika Jaya (SP 2-5)","nmkec":"MIMIKA BARU","nmdesa":"Timika Jaya","label":"Koridor Timika Jaya (SP 2-5)\n(Karang Senang, Limau Asri, Limau Asri Barat, Timika Jaya)"},"geometry":{"coordinates":[[[136.85585,-4.514887],[136.854475,-4.515441],[136.854339,-4.51653],[136.853474,-4.51651],[136.852181,-4.517573],[136.846241,-4.511849],[136.847534,-4.492184],[136.849115,-4.493197],[136.854263,-4.494657],[136.855398,-4.494413],[136.868688,-4.49879],[136.863443,-4.509603],[136.863565,-4.511772],[136.86316,-4.512521],[136.859821,-4.51533],[136.856025,-4.514406],[136.85585,-4.514887]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"3. Utikini Baru (SP 9 & 12)","nmkec":"KUALA KENCANA","nmdesa":"Utikini Ii","label":"Utikini Baru (SP 9 & 12)\n(Utikini Baru, Utikini Ii, Utikini Iii)"},"geometry":{"coordinates":[[[136.812706,-4.476384],[136.800978,-4.474961],[136.802089,-4.472583],[136.806694,-4.466725],[136.809067,-4.464638],[136.810818,-4.461906],[136.814239,-4.465449],[136.81279,-4.465478],[136.812721,-4.46643],[136.817442,-4.466582],[136.816628,-4.469974],[136.812706,-4.476384]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"4. Koridor Timika Jaya (SP 2-5)","nmkec":"IWAKA","nmdesa":"Limau Asri","label":"Koridor Timika Jaya (SP 2-5)\n(Karang Senang, Limau Asri, Limau Asri Barat, Timika Jaya)"},"geometry":{"coordinates":[[[136.812866,-4.55726],[136.774862,-4.556488],[136.773634,-4.553904],[136.774539,-4.530161],[136.775389,-4.520503],[136.775836,-4.520011],[136.81328,-4.522391],[136.812866,-4.55726]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"4. Koridor Timika Jaya (SP 2-5)","nmkec":"KUALA KENCANA","nmdesa":"Karang Senang","label":"Koridor Timika Jaya (SP 2-5)\n(Karang Senang, Limau Asri, Limau Asri Barat, Timika Jaya)"},"geometry":{"coordinates":[[[136.834094,-4.481206],[136.834797,-4.465574],[136.851476,-4.466513],[136.854852,-4.466491],[136.855992,-4.465485],[136.856126,-4.4662],[136.857624,-4.466379],[136.85778,-4.466893],[136.860329,-4.467005],[136.860351,-4.467564],[136.864031,-4.468068],[136.863885,-4.482254],[136.858978,-4.481943],[136.858572,-4.480927],[136.849061,-4.480164],[136.84834,-4.480917],[136.848171,-4.482063],[136.834094,-4.481206]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Harapan","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.893553,-4.496954],[136.892522,-4.501518],[136.88629,-4.500366],[136.863754,-4.494179],[136.863796,-4.490193],[136.884231,-4.494164],[136.883634,-4.49588],[136.885521,-4.496453],[136.886107,-4.494597],[136.893553,-4.496954]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Olaroa","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.893494,-4.496932],[136.886107,-4.494597],[136.885521,-4.496453],[136.883634,-4.49588],[136.884231,-4.494164],[136.880214,-4.493468],[136.879495,-4.491005],[136.880344,-4.48925],[136.880322,-4.487898],[136.87924,-4.485768],[136.885282,-4.487524],[136.884881,-4.488631],[136.886608,-4.489167],[136.886634,-4.489758],[136.888505,-4.490043],[136.889345,-4.488856],[136.895079,-4.490452],[136.894755,-4.493613],[136.893494,-4.496932]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Tunas Matoa","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.880214,-4.493468],[136.863804,-4.490194],[136.864031,-4.468027],[136.878761,-4.468027],[136.878969,-4.472952],[136.878142,-4.474103],[136.879014,-4.476104],[136.878712,-4.478262],[136.879495,-4.479849],[136.878857,-4.48413],[136.879707,-4.48716],[136.880322,-4.487898],[136.880344,-4.48925],[136.879495,-4.491005],[136.880214,-4.493468]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"5. Gorong-Gorong / Jalur Jalan Baru","nmkec":"MIMIKA BARU","nmdesa":"Koperapoka","label":"Gorong-Gorong / Jalur Jalan Baru\n(Koperapoka, Kwamki Baru, Nawaripi)"},"geometry":{"coordinates":[[[136.895329,-4.555849],[136.891323,-4.556384],[136.889065,-4.555555],[136.889585,-4.547572],[136.895681,-4.548784],[136.894569,-4.550986],[136.894242,-4.553193],[136.895329,-4.555849]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"5. Gorong-Gorong / Jalur Jalan Baru","nmkec":"MIMIKA BARU","nmdesa":"Kwamki Baru","label":"Gorong-Gorong / Jalur Jalan Baru\n(Koperapoka, Kwamki Baru, Nawaripi)"},"geometry":{"coordinates":[[[136.889715,-4.542691],[136.870532,-4.539785],[136.868126,-4.54311],[136.865287,-4.544459],[136.855668,-4.524868],[136.856937,-4.523488],[136.857379,-4.521845],[136.858011,-4.521228],[136.857855,-4.519867],[136.858225,-4.519381],[136.857564,-4.518836],[136.857233,-4.517223],[136.859167,-4.516352],[136.861903,-4.516919],[136.894025,-4.53678],[136.894398,-4.541359],[136.889663,-4.541602],[136.889715,-4.542691]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Bintang Lima","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.879193,-4.485628],[136.878857,-4.48413],[136.879495,-4.479849],[136.878712,-4.478262],[136.879014,-4.476104],[136.878142,-4.474103],[136.878969,-4.472952],[136.878761,-4.468027],[136.888836,-4.468027],[136.887089,-4.479289],[136.886008,-4.479787],[136.885958,-4.480617],[136.883757,-4.480416],[136.88278,-4.486797],[136.879193,-4.485628]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Walani","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.885282,-4.487524],[136.88278,-4.486797],[136.883757,-4.480416],[136.885958,-4.480617],[136.886008,-4.479787],[136.887089,-4.479289],[136.88692,-4.480377],[136.888376,-4.481257],[136.886608,-4.489167],[136.884881,-4.488631],[136.885282,-4.487524]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Amole","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.884805,-4.501306],[136.883679,-4.504158],[136.883335,-4.504073],[136.883535,-4.503338],[136.863747,-4.49722],[136.863754,-4.494179],[136.88629,-4.500366],[136.885978,-4.501539],[136.884805,-4.501306]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Landum Mekar","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.898525,-4.538341],[136.894269,-4.538665],[136.894025,-4.53678],[136.861903,-4.516919],[136.859167,-4.516352],[136.860728,-4.514406],[136.86316,-4.512521],[136.863565,-4.511772],[136.863443,-4.509603],[136.865798,-4.50488],[136.883049,-4.506601],[136.883914,-4.507371],[136.884396,-4.507063],[136.885539,-4.507402],[136.886039,-4.506517],[136.885506,-4.506369],[136.885736,-4.505268],[136.885387,-4.505054],[136.88629,-4.500366],[136.892522,-4.501518],[136.891857,-4.509542],[136.890175,-4.513575],[136.889587,-4.516615],[136.890276,-4.521094],[136.891796,-4.525857],[136.896721,-4.531876],[136.899781,-4.537044],[136.898525,-4.538341]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"2. Mandiri Jaya","nmkec":"WANIA","nmdesa":"Mandiri Jaya","label":"Mandiri Jaya\n(Mandiri Jaya)"},"geometry":{"coordinates":[[[136.860653,-4.573799],[136.858328,-4.599621],[136.85759,-4.603131],[136.849452,-4.606172],[136.846278,-4.606038],[136.844131,-4.604942],[136.841784,-4.602148],[136.83932,-4.600244],[136.742256,-4.593321],[136.744553,-4.588434],[136.746353,-4.579871],[136.748184,-4.578548],[136.75029,-4.578805],[136.751556,-4.573643],[136.845875,-4.573486],[136.860653,-4.573799]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"6. Trans-Nabire / Mile 32 - Bhintuka","nmkec":"KUALA KENCANA","nmdesa":"Bhintuka","label":"Trans-Nabire / Mile 32 - Bhintuka\n(Bhintuka)"},"geometry":{"coordinates":[[[136.761444,-4.474651],[136.480997,-4.461166],[136.479525,-4.444236],[136.480581,-4.440674],[136.815657,-4.454326],[136.809067,-4.464638],[136.805107,-4.468693],[136.802089,-4.472583],[136.800978,-4.474961],[136.761444,-4.474651]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"5. Gorong-Gorong / Jalur Jalan Baru","nmkec":"WANIA","nmdesa":"Nawaripi","label":"Gorong-Gorong / Jalur Jalan Baru\n(Koperapoka, Kwamki Baru, Nawaripi)"},"geometry":{"coordinates":[[[136.9014,-4.583146],[136.886093,-4.582055],[136.886671,-4.578886],[136.886559,-4.57551],[136.881811,-4.575501],[136.886732,-4.568219],[136.888964,-4.569695],[136.899117,-4.571025],[136.900141,-4.572667],[136.923488,-4.573072],[136.942069,-4.568782],[136.943453,-4.576533],[136.942869,-4.584118],[136.9014,-4.583146]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"3. Utikini Baru (SP 9 & 12)","nmkec":"KUALA KENCANA","nmdesa":"Utikini Baru","label":"Utikini Baru (SP 9 & 12)\n(Utikini Baru, Utikini Ii, Utikini Iii)"},"geometry":{"coordinates":[[[136.834498,-4.472227],[136.821894,-4.467712],[136.823348,-4.467622],[136.823437,-4.466661],[136.812721,-4.46643],[136.81279,-4.465478],[136.814239,-4.465449],[136.810837,-4.461925],[136.815657,-4.454326],[136.834511,-4.45486],[136.834498,-4.472227]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Damai","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.895271,-4.490634],[136.889345,-4.488856],[136.888505,-4.490043],[136.886634,-4.489758],[136.888376,-4.481257],[136.88692,-4.480377],[136.888836,-4.468027],[136.895441,-4.468027],[136.895343,-4.484209],[136.895708,-4.487695],[136.895271,-4.490634]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"3. Utikini Baru (SP 9 & 12)","nmkec":"KUALA KENCANA","nmdesa":"Utikini Iii","label":"Utikini Baru (SP 9 & 12)\n(Utikini Baru, Utikini Ii, Utikini Iii)"},"geometry":{"coordinates":[[[136.834193,-4.478992],[136.817268,-4.476938],[136.812706,-4.476384],[136.816628,-4.469974],[136.817442,-4.466582],[136.823437,-4.466661],[136.823348,-4.467622],[136.821894,-4.467712],[136.834498,-4.472227],[136.834193,-4.478992]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"4. Koridor Timika Jaya (SP 2-5)","nmkec":"IWAKA","nmdesa":"Limau Asri Barat","label":"Koridor Timika Jaya (SP 2-5)\n(Karang Senang, Limau Asri, Limau Asri Barat, Timika Jaya)"},"geometry":{"coordinates":[[[136.757492,-4.554485],[136.755882,-4.552697],[136.755972,-4.548315],[136.759102,-4.545453],[136.759817,-4.543038],[136.761248,-4.541608],[136.76098,-4.540713],[136.75946,-4.539461],[136.759281,-4.535348],[136.758565,-4.534453],[136.758386,-4.530429],[136.761159,-4.527031],[136.762053,-4.524616],[136.764378,-4.523543],[136.76743,-4.518848],[136.775836,-4.520011],[136.775389,-4.520503],[136.774539,-4.530161],[136.773612,-4.55339],[136.774862,-4.556488],[136.757429,-4.556134],[136.757492,-4.554485]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Lamopi","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.886039,-4.506517],[136.885539,-4.507402],[136.884396,-4.507063],[136.883914,-4.507371],[136.884105,-4.50538],[136.883033,-4.505187],[136.884805,-4.501306],[136.885978,-4.501539],[136.885387,-4.505054],[136.885736,-4.505268],[136.885506,-4.506369],[136.886039,-4.506517]]],"type":"Polygon"}},{"type":"Feature","properties":{"kantung":"1. Kwamki Narama (Kwamki Lama)","nmkec":"KWAMKI NARAMA","nmdesa":"Mekurima","label":"Kwamki Narama (Kwamki Lama)\n(Amole, Bintang Lima, Damai, Harapan, Lamopi, Landum Mekar, Mekurima, Olaroa, Tunas Matoa, Walani)"},"geometry":{"coordinates":[[[136.883535,-4.503338],[136.883033,-4.505187],[136.884105,-4.50538],[136.883701,-4.50718],[136.883049,-4.506601],[136.865798,-4.50488],[136.868692,-4.498781],[136.883535,-4.503338]]],"type":"Polygon"}}]};
+
+/* ====== Warna per kantung ====== */
+const COLORS = {
+  "1": "#e6194B", "2": "#f58231", "3": "#ffe119",
+  "4": "#3cb44b", "5": "#4363d8", "6": "#911eb4"
+};
+const colorOf = k => COLORS[String(k).trim().charAt(0)] || "#888";
+
+/* ====== Peta ====== */
+const map = L.map("map", { zoomControl: true });
+
+/* Basemap Google (via tile XYZ) + alternatif andal */
+const gsub = ["0","1","2","3"];
+const gHybrid  = L.tileLayer("https://mt{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}", {subdomains:gsub, maxZoom:21, attribution:"Imagery &copy; Google"});
+const gSat     = L.tileLayer("https://mt{s}.google.com/vt/lyrs=s&x={x}&y={y}&z={z}", {subdomains:gsub, maxZoom:21, attribution:"Imagery &copy; Google"});
+const gStreet  = L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {subdomains:gsub, maxZoom:21, attribution:"Map data &copy; Google"});
+const gTerrain = L.tileLayer("https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}", {subdomains:gsub, maxZoom:21, attribution:"Map data &copy; Google"});
+const esriSat  = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, attribution:"Imagery &copy; Esri"});
+const osm      = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, attribution:"&copy; OpenStreetMap"});
+
+gHybrid.addTo(map);
+
+L.control.layers(
+  {
+    "Google Hybrid": gHybrid,
+    "Google Satelit": gSat,
+    "Google Jalan": gStreet,
+    "Google Terrain": gTerrain,
+    "Esri Satelit": esriSat,
+    "OpenStreetMap": osm
+  },
+  null,
+  { position: "topright", collapsed: true }
+).addTo(map);
+
+/* ====== Layer kantung ====== */
+function styleFn(f){
+  return { color:"#222", weight:1, fillColor: colorOf(f.properties.kantung), fillOpacity:0.55 };
+}
+function popupHtml(p){
+  const parts = (p.label || "").split("\n");
+  const nama = parts[0] || p.kantung;
+  const list = (parts[1] || "").replace(/^\(|\)$/g,"");
+  return `<b>${nama}</b>`
+       + `<div class="pp-list">Desa: <b>${p.nmdesa}</b> &middot; Distrik: ${p.nmkec}</div>`
+       + (list ? `<div class="pp-list">Desa dalam kantung: ${list}</div>` : "");
+}
+const layer = L.geoJSON(DATA, {
+  style: styleFn,
+  onEachFeature: (f, lyr) => {
+    lyr.bindPopup(popupHtml(f.properties));
+    lyr.bindTooltip(f.properties.nmdesa, {sticky:true});
+    lyr.on("mouseover", () => lyr.setStyle({weight:3, fillOpacity:0.75}));
+    lyr.on("mouseout",  () => layer.resetStyle(lyr));
+  }
+}).addTo(map);
+
+map.fitBounds(layer.getBounds(), { padding:[30,30] });
+L.control.scale({ imperial:false }).addTo(map);
+</script>
+</body>
+</html>
