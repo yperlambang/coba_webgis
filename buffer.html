@@ -80,10 +80,10 @@
     <textarea id="f-desc"></textarea>
     <label for="f-base">Basemap untuk ekspor</label>
     <select id="f-base">
-      <option value="esri">Esri Satelit (citra)</option>
-      <option value="osm">OpenStreetMap</option>
+      <option value="esri">Esri Satelit — citra, mirip Google (disarankan)</option>
+      <option value="osm">OpenStreetMap — peta jalan</option>
     </select>
-    <p class="note">Basemap Google tidak bisa diekspor (batasan CORS), jadi PNG memakai pilihan di atas.</p>
+    <p class="note">Basemap Google tidak bisa diekspor ke PNG (batasan CORS). Untuk hasil paling mirip tampilan satelit Google, pakai <b>Esri Satelit</b>.</p>
     <div class="btns">
       <button id="cancel">Batal</button>
       <button id="dl">Unduh PNG</button>
@@ -154,6 +154,9 @@ function openModal(){
   document.getElementById("f-judul").value = document.getElementById("t-judul").textContent;
   document.getElementById("f-sub").value   = document.getElementById("t-sub").textContent;
   document.getElementById("f-desc").value  = document.getElementById("t-desc").textContent;
+  // pilih basemap ekspor yang paling mirip tampilan saat ini
+  const streetView = map.hasLayer(gStreet) || map.hasLayer(osm);
+  document.getElementById("f-base").value = streetView ? "osm" : "esri";
   overlay.style.display = "flex";
 }
 function closeModal(){ overlay.style.display = "none"; }
