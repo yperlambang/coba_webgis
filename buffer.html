@@ -183,18 +183,12 @@ document.getElementById("dl").addEventListener("click", async () => {
   document.body.classList.add("exporting");
 
   // simpan tampilan saat ini untuk dikembalikan nanti
-  const beforeC = map.getCenter(), beforeZ = map.getZoom();
-
+  // ekspor PERSIS tampilan layar: center & zoom tidak diubah, hanya basemap diganti CORS-aman
   const current = [gHybrid,gSat,gStreet,esriSat,osm].find(l => map.hasLayer(l));
   const target = (expBase==="osm") ? osm : esriSat;
   let switched=false;
-  if(current !== target){ map.removeLayer(current); map.addLayer(target); switched=true; }
-
-  // pastikan SEMUA kantung + buffer masuk frame (tanpa animasi, biar render bersih)
-  const grp = L.featureGroup(items.map(it => it.circle));
-  map.fitBounds(grp.getBounds(), {padding:[40,40], animate:false});
-  await waitTiles(target);
-  await new Promise(r => setTimeout(r, 700));
+  if(current !== target){ map.removeLayer(current); map.addLayer(target); switched=true; await waitTiles(target); }
+  await new Promise(r => setTimeout(r, 600));
 
   try{
     // leaflet-image merender tile + lingkaran dengan posisi akurat
@@ -234,7 +228,6 @@ document.getElementById("dl").addEventListener("click", async () => {
     alert("Gagal menyimpan PNG: " + err.message);
   }finally{
     if(switched){ map.removeLayer(target); map.addLayer(current); }
-    map.setView(beforeC, beforeZ, {animate:false});
     document.body.classList.remove("exporting");
   }
 });
