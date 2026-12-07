@@ -94,6 +94,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://unpkg.com/leaflet-image@0.4.0/leaflet-image.js"></script>
 <script>
 const POINTS = [
   {name:"Utikini Baru",            lat:-4.4763527, lon:136.8479216, color:"#ffe119"},
@@ -115,6 +116,7 @@ gHybrid.addTo(map);
 L.control.layers({"Google Hybrid":gHybrid,"Google Satelit":gSat,"Google Jalan":gStreet,"Esri Satelit":esriSat,"OpenStreetMap":osm}, null, {position:"topright", collapsed:false}).addTo(map);
 
 const fmt = n => n.toLocaleString("id-ID");
+const hexA = (hex,a) => { const n=parseInt(hex.slice(1),16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; };
 let radius = 1500;
 
 const items = POINTS.map(p => {
@@ -180,22 +182,59 @@ document.getElementById("dl").addEventListener("click", async () => {
   closeModal();
   document.body.classList.add("exporting");
 
+  // simpan tampilan saat ini untuk dikembalikan nanti
+  const beforeC = map.getCenter(), beforeZ = map.getZoom();
+
   const current = [gHybrid,gSat,gStreet,esriSat,osm].find(l => map.hasLayer(l));
   const target = (expBase==="osm") ? osm : esriSat;
   let switched=false;
-  if(current !== target){ map.removeLayer(current); map.addLayer(target); switched=true; await waitTiles(target); }
-  await new Promise(r => setTimeout(r, 500));
+  if(current !== target){ map.removeLayer(current); map.addLayer(target); switched=true; }
+
+  // pastikan SEMUA kantung + buffer masuk frame (tanpa animasi, biar render bersih)
+  const grp = L.featureGroup(items.map(it => it.circle));
+  map.fitBounds(grp.getBounds(), {padding:[40,40], animate:false});
+  await waitTiles(target);
+  await new Promise(r => setTimeout(r, 700));
 
   try{
-    const canvas = await html2canvas(document.body, {useCORS:true, allowTaint:false, backgroundColor:"#ffffff", scale:2, logging:false});
+    // leaflet-image merender tile + lingkaran dengan posisi akurat
+    const mapCanvas = await new Promise((res,rej) => leafletImage(map, (e,c) => e ? rej(e) : res(c)));
+    const out = document.createElement("canvas");
+    out.width = mapCanvas.width; out.height = mapCanvas.height;
+    const ctx = out.getContext("2d");
+    ctx.drawImage(mapCanvas, 0, 0);
+    const mapRect = document.getElementById("map").getBoundingClientRect();
+    const ratio = mapCanvas.width / mapRect.width;
+    // leaflet-image tidak merender vektor; gambar buffer + titik manual
+    const z = map.getZoom();
+    POINTS.forEach(p => {
+      const cp = map.latLngToContainerPoint([p.lat, p.lon]);
+      const mpp = 40075016.686 * Math.cos(p.lat*Math.PI/180) / Math.pow(2, z+8);
+      const pr = (radius/mpp) * ratio;
+      const x = cp.x*ratio, y = cp.y*ratio;
+      ctx.beginPath(); ctx.arc(x, y, pr, 0, 2*Math.PI);
+      ctx.fillStyle = hexA(p.color, 0.25); ctx.fill();
+      ctx.lineWidth = 2*ratio; ctx.strokeStyle = p.color; ctx.stroke();
+      ctx.beginPath(); ctx.arc(x, y, 5*ratio, 0, 2*Math.PI);
+      ctx.fillStyle = p.color; ctx.fill();
+      ctx.lineWidth = 1*ratio; ctx.strokeStyle = "#111"; ctx.stroke();
+    });
+    // tempel panel (judul, legenda, radius) di atas peta
+    for(const id of ["title","legend","ctrl"]){
+      const el = document.getElementById(id);
+      const pc = await html2canvas(el, {backgroundColor:null, scale:ratio, logging:false});
+      const r = el.getBoundingClientRect();
+      ctx.drawImage(pc, (r.left-mapRect.left)*ratio, (r.top-mapRect.top)*ratio, pc.width, pc.height);
+    }
     const a = document.createElement("a");
     a.download = "peta_buffer_kantung_mimika.png";
-    a.href = canvas.toDataURL("image/png");
+    a.href = out.toDataURL("image/png");
     a.click();
   }catch(err){
     alert("Gagal menyimpan PNG: " + err.message);
   }finally{
     if(switched){ map.removeLayer(target); map.addLayer(current); }
+    map.setView(beforeC, beforeZ, {animate:false});
     document.body.classList.remove("exporting");
   }
 });
