@@ -21,7 +21,7 @@
   .scale{display:flex;justify-content:space-between;font-size:10px;color:#888;}
   #savebtn{margin-top:10px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;}
   #savebtn:hover{background:#1d4ed8;}
-  #legend{top:10px;right:10px;padding:10px 12px;font-size:12px;max-width:60vw;}
+  #legend{bottom:30px;right:10px;padding:10px 12px;font-size:12px;max-width:60vw;}
   #legend h2{font-size:12px;margin:0 0 6px;text-transform:uppercase;letter-spacing:.03em;color:#444;}
   .row{display:flex;align-items:center;gap:8px;margin:3px 0;}
   .sw{width:14px;height:14px;border-radius:50%;border:1px solid #555;flex:0 0 auto;}
@@ -112,7 +112,7 @@ const gStreet  = L.tileLayer("https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={
 const esriSat  = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {maxZoom:19, crossOrigin:"anonymous", attribution:"Imagery &copy; Esri"});
 const osm      = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {maxZoom:19, crossOrigin:"anonymous", attribution:"&copy; OpenStreetMap"});
 gHybrid.addTo(map);
-L.control.layers({"Google Hybrid":gHybrid,"Google Satelit":gSat,"Google Jalan":gStreet,"Esri Satelit":esriSat,"OpenStreetMap":osm}, null, {position:"topright", collapsed:true}).addTo(map);
+L.control.layers({"Google Hybrid":gHybrid,"Google Satelit":gSat,"Google Jalan":gStreet,"Esri Satelit":esriSat,"OpenStreetMap":osm}, null, {position:"topright", collapsed:false}).addTo(map);
 
 const fmt = n => n.toLocaleString("id-ID");
 let radius = 1500;
