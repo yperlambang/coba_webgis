@@ -18,6 +18,8 @@
   #ctrl h2{font-size:12px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.03em;color:#444;}
   #radval{font-weight:700;color:#c0392b;}
   #radius{width:100%;margin:6px 0 2px;}
+  #zoom{width:100%;margin:6px 0 2px;}
+  #zoomctrl h2{margin-top:12px;}
   .scale{display:flex;justify-content:space-between;font-size:10px;color:#888;}
   #savebtn{margin-top:10px;width:100%;padding:8px 10px;border:0;border-radius:7px;background:#2563eb;color:#fff;font-size:13px;font-weight:600;cursor:pointer;}
   #savebtn:hover{background:#1d4ed8;}
@@ -44,6 +46,7 @@
   body.exporting #radius,
   body.exporting #ctrl .scale,
   body.exporting #savebtn,
+  body.exporting #zoomctrl,
   body.exporting #overlay{display:none !important;}
   @media(max-width:600px){#title{max-width:78vw;padding:10px 12px;}#title h1{font-size:13.5px;}}
 </style>
@@ -66,6 +69,11 @@
   <h2>Radius Buffer: <span id="radval">1.500 m</span></h2>
   <input id="radius" type="range" min="250" max="5000" step="250" value="1500" />
   <div class="scale"><span>250 m</span><span>5 km</span></div>
+  <div id="zoomctrl">
+    <h2>Zoom Peta: <span id="zoomval">12</span></h2>
+    <input id="zoom" type="range" min="9" max="18" step="1" value="12" />
+    <div class="scale"><span>− jauh</span><span>dekat +</span></div>
+  </div>
   <button id="savebtn">📷 Simpan sebagai PNG</button>
 </div>
 
@@ -148,6 +156,14 @@ slider.addEventListener("input", e => applyRadius(e.target.value));
 const bounds = L.latLngBounds(POINTS.map(p => [p.lat, p.lon]));
 map.fitBounds(bounds, {padding:[60,60]});
 L.control.scale({imperial:false}).addTo(map);
+
+/* slider zoom (sinkron dua arah dengan peta) */
+const zoomSlider = document.getElementById("zoom");
+const zoomval = document.getElementById("zoomval");
+function syncZoom(){ const z = Math.round(map.getZoom()); zoomSlider.value = z; zoomval.textContent = z; }
+syncZoom();
+zoomSlider.addEventListener("input", e => map.setZoom(parseInt(e.target.value, 10)));
+map.on("zoomend", syncZoom);
 
 /* ===== Simpan sebagai PNG ===== */
 const overlay = document.getElementById("overlay");
