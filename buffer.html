@@ -222,13 +222,15 @@ document.getElementById("dl").addEventListener("click", async () => {
       ctx.lineWidth = 1; ctx.strokeStyle = "#111"; ctx.stroke();
     });
 
-    // 3) tempel panel (judul, legenda, radius) pada posisi layar
-    for(const id of ["title","legend","ctrl"]){
-      const el = document.getElementById(id);
-      const pc = await html2canvas(el, {backgroundColor:null, scale:dpr, logging:false});
-      const r = el.getBoundingClientRect();
-      ctx.drawImage(pc, r.left-mapRect.left, r.top-mapRect.top, el.offsetWidth, el.offsetHeight);
-    }
+    // 3) render SEMUA panel sekaligus (bersih, seperti versi awal) di atas peta.
+    //    Abaikan isi peta (tile/overlay) & kontrol agar yang terrender hanya panel.
+    const panelsCanvas = await html2canvas(document.body, {
+      backgroundColor: null, scale: dpr, logging: false,
+      width: mapRect.width, height: mapRect.height,
+      windowWidth: mapRect.width, windowHeight: mapRect.height,
+      ignoreElements: (el) => el.id === "map"
+    });
+    ctx.drawImage(panelsCanvas, 0, 0, mapRect.width, mapRect.height);
 
     const a = document.createElement("a");
     a.download = "peta_buffer_kantung_mimika.png";
