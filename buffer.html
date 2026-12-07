@@ -94,7 +94,6 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
         integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://unpkg.com/leaflet-image@0.4.0/leaflet-image.js"></script>
 <script>
 const POINTS = [
   {name:"Utikini Baru",            lat:-4.4763527, lon:136.8479216, color:"#ffe119"},
@@ -191,35 +190,46 @@ document.getElementById("dl").addEventListener("click", async () => {
   await new Promise(r => setTimeout(r, 600));
 
   try{
-    // leaflet-image merender tile + lingkaran dengan posisi akurat
-    const mapCanvas = await new Promise((res,rej) => leafletImage(map, (e,c) => e ? rej(e) : res(c)));
+    const mapEl = document.getElementById("map");
+    const mapRect = mapEl.getBoundingClientRect();
+    const dpr = 2; // resolusi 2x
     const out = document.createElement("canvas");
-    out.width = mapCanvas.width; out.height = mapCanvas.height;
+    out.width = Math.round(mapRect.width * dpr);
+    out.height = Math.round(mapRect.height * dpr);
     const ctx = out.getContext("2d");
-    ctx.drawImage(mapCanvas, 0, 0);
-    const mapRect = document.getElementById("map").getBoundingClientRect();
-    const ratio = mapCanvas.width / mapRect.width;
-    // leaflet-image tidak merender vektor; gambar buffer + titik manual
+    ctx.scale(dpr, dpr);
+    ctx.fillStyle = "#e5e5e5"; ctx.fillRect(0, 0, mapRect.width, mapRect.height);
+
+    // 1) gambar TILE persis seperti di layar (posisi & zoom sama; Esri/OSM CORS-aman)
+    mapEl.querySelectorAll(".leaflet-tile-pane img.leaflet-tile").forEach(img => {
+      if(!img.complete || !img.naturalWidth) return;
+      const r = img.getBoundingClientRect();
+      if(!r.width) return;
+      try{ ctx.drawImage(img, r.left-mapRect.left, r.top-mapRect.top, r.width, r.height); }catch(e){}
+    });
+
+    // 2) gambar buffer + titik pada posisi layar saat ini
     const z = map.getZoom();
     POINTS.forEach(p => {
       const cp = map.latLngToContainerPoint([p.lat, p.lon]);
       const mpp = 40075016.686 * Math.cos(p.lat*Math.PI/180) / Math.pow(2, z+8);
-      const pr = (radius/mpp) * ratio;
-      const x = cp.x*ratio, y = cp.y*ratio;
-      ctx.beginPath(); ctx.arc(x, y, pr, 0, 2*Math.PI);
+      const pr = radius / mpp;
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, pr, 0, 2*Math.PI);
       ctx.fillStyle = hexA(p.color, 0.25); ctx.fill();
-      ctx.lineWidth = 2*ratio; ctx.strokeStyle = p.color; ctx.stroke();
-      ctx.beginPath(); ctx.arc(x, y, 5*ratio, 0, 2*Math.PI);
+      ctx.lineWidth = 2; ctx.strokeStyle = p.color; ctx.stroke();
+      ctx.beginPath(); ctx.arc(cp.x, cp.y, 5, 0, 2*Math.PI);
       ctx.fillStyle = p.color; ctx.fill();
-      ctx.lineWidth = 1*ratio; ctx.strokeStyle = "#111"; ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = "#111"; ctx.stroke();
     });
-    // tempel panel (judul, legenda, radius) di atas peta
+
+    // 3) tempel panel (judul, legenda, radius) pada posisi layar
     for(const id of ["title","legend","ctrl"]){
       const el = document.getElementById(id);
-      const pc = await html2canvas(el, {backgroundColor:null, scale:ratio, logging:false});
+      const pc = await html2canvas(el, {backgroundColor:null, scale:dpr, logging:false});
       const r = el.getBoundingClientRect();
-      ctx.drawImage(pc, (r.left-mapRect.left)*ratio, (r.top-mapRect.top)*ratio, pc.width, pc.height);
+      ctx.drawImage(pc, r.left-mapRect.left, r.top-mapRect.top, el.offsetWidth, el.offsetHeight);
     }
+
     const a = document.createElement("a");
     a.download = "peta_buffer_kantung_mimika.png";
     a.href = out.toDataURL("image/png");
