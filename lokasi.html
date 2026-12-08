@@ -53,7 +53,6 @@
 <div id="title" class="panel">
   <h1 id="t-judul">Lokasi: Distrik Wania, Mapuru Jaya, SP3 Karang Senang</h1>
   <p id="t-sub">Kabupaten Mimika, Papua Tengah — community mapping LINTAS-PAPUA</p>
-  <p id="t-desc" class="muted">Mapuru Jaya ditampilkan sebagai buffer 1,5 km dari titik Puskesmas Mapuru Jaya. SP3 Karang Senang berada di Distrik Kuala Kencana. Pilih versi batas: SLS (BPS) atau BIG (desa_id_2023).</p>
 </div>
 
 <div id="legend" class="panel">
@@ -80,8 +79,6 @@
     <input id="f-judul" type="text" />
     <label for="f-sub">Subjudul</label>
     <input id="f-sub" type="text" />
-    <label for="f-desc">Deskripsi</label>
-    <textarea id="f-desc"></textarea>
     <label for="f-base">Basemap untuk ekspor</label>
     <select id="f-base">
       <option value="esri">Esri Satelit — citra, mirip Google (disarankan)</option>
@@ -174,7 +171,6 @@ const overlay = document.getElementById("overlay");
 function openModal(){
   document.getElementById("f-judul").value = document.getElementById("t-judul").textContent;
   document.getElementById("f-sub").value   = document.getElementById("t-sub").textContent;
-  document.getElementById("f-desc").value  = document.getElementById("t-desc").textContent;
   const streetView = map.hasLayer(gStreet) || map.hasLayer(osm);
   document.getElementById("f-base").value = streetView ? "osm" : "esri";
   overlay.style.display = "flex";
@@ -194,7 +190,6 @@ function waitTiles(layer){
 document.getElementById("dl").addEventListener("click", async () => {
   document.getElementById("t-judul").textContent = document.getElementById("f-judul").value;
   document.getElementById("t-sub").textContent   = document.getElementById("f-sub").value;
-  document.getElementById("t-desc").textContent  = document.getElementById("f-desc").value;
   const expBase = document.getElementById("f-base").value;
   closeModal();
   document.body.classList.add("exporting");
